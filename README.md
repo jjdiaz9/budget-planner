@@ -10,7 +10,8 @@ A single-file, offline, dependency-free monthly budgeting app. Everything runs c
 - Rollover balances carry forward month to month
 - Pie and bar charts of where money goes
 - Multi-currency display formatting
-- Data is saved to your browser's `localStorage` — nothing leaves your machine
+- Data is saved to your browser's `localStorage` — nothing leaves your machine unless you sync or use the YNAB panel
+- Optional YNAB panel: assign the month's lines to YNAB categories and split the month's transfers by category
 
 ## Using it
 
@@ -102,6 +103,20 @@ Split rules and the retirement % travel in the synced file too, so they only nee
 #### Split rules
 
 Each shared line has a percentage and an optional fixed "extra" that you always pay on top: your share is `(amount − extra) × % + extra`. Whatever you set for a given expense name is remembered (in `localStorage`) and reapplied automatically on future imports, so you only configure each line once.
+
+### YNAB
+
+**YNAB** in the toolbar connects to a YNAB plan and works on the month you're viewing. Nothing changes in YNAB until you press a button and confirm.
+
+- **Categories for this month's lines** — each line is matched to a YNAB category by name (case, emoji, punctuation and anything in brackets are ignored, so "Kindle (11th)" finds "Kindle"). Change any match, or mark a line "Don't send to YNAB". Choices are remembered by line name.
+- **Assign budgets** — sets each category's assigned amount for the month to the app's figure: the full amount for fixed, variable and savings lines, your share for shared lines, and a card statement minus the charges itemised under it (those charges count under their own categories). Lines in the same category are added together. Categories already matching are skipped; negative amounts start unticked. Assigning replaces what is in YNAB.
+- **Split this month's transfers** — for each transfer on the slip that leaves Variable Checking, finds the YNAB transaction for that amount (from 10 days before the month to its last day) and splits it by the lines behind it, each part in its line's category. What the lines don't cover (a buffer, or money already in the account) becomes one more part, uncategorized unless you pick one.
+  - YNAB doesn't put categories on a transfer between two budget accounts, so those are listed but not split; **Assign budgets** covers them. Transfers to a tracking account, or to an account that isn't in the plan, can be split.
+  - YNAB's API can't edit an existing split, so a transaction that is already split is left alone.
+
+Setup: in YNAB, Account Settings → Developer Settings, add the address the panel shows as a redirect URI on an OAuth application (the same one Keplinger Lake Expenses uses works), then paste its Client ID. The panel uses OAuth's implicit grant with full access; the access token lives in `sessionStorage` only, ends with the tab or after about two hours, and never enters an export or the synced file.
+
+Not affiliated, associated, or in any way officially connected with YNAB or any of its subsidiaries or affiliates.
 
 ## Notes
 

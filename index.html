@@ -167,6 +167,44 @@ html,body{margin:0;background:#EFEAE0;font-family:'Inter',system-ui,sans-serif;c
   .bgt-sumcell{padding:0;flex-direction:row;align-items:baseline;justify-content:space-between;}
   .bgt-sumval{font-size:22px;}
 }
+/* ---------- YNAB panel ---------- */
+.yn-box{max-width:760px;}
+.yn-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.yn-flex{flex:1;}
+.yn-chip{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#2F5C8A;background:#E0E9F3;border-radius:999px;padding:3px 9px;margin-left:4px;white-space:nowrap;}
+.yn-dim{color:var(--soft);font-size:12.5px;line-height:1.45;margin:6px 0;}
+.yn-busy{padding:28px 0;text-align:center;}
+.yn-err{background:#FBF1F0;border:1px solid #EBC9C2;color:#8E2F1E;border-radius:9px;padding:10px 12px;font-size:12.5px;margin-bottom:12px;}
+.yn-ok{background:#E4F0EA;border:1px solid #C3DECF;color:#1F5C46;border-radius:9px;padding:10px 12px;font-size:12.5px;margin-bottom:12px;}
+.yn-steps{padding-left:20px;font-size:13px;line-height:1.5;}
+.yn-steps li{margin-bottom:14px;}
+.yn-uri{display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;word-break:break-all;}
+.yn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;}
+.yn-row .bgt-in{flex:1 1 220px;font-family:'IBM Plex Mono',monospace;font-size:13px;}
+.yn-primary{background:var(--ink);color:#fff;border-color:var(--ink);}
+.yn-primary:hover{opacity:.9;}
+.yn-primary[disabled]{opacity:.4;cursor:default;}
+.yn-plan{display:block;width:100%;text-align:left;margin-bottom:6px;}
+.yn-det{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);}
+.yn-det summary{cursor:pointer;font-weight:600;font-size:13.5px;}
+.yn-grid2{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin-top:8px;}
+.yn-lbl{font-size:12.5px;}
+.yn-sec{margin:16px 0 6px;}
+.yn-sec h4{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;margin:0 0 8px;}
+.yn-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0;}
+.yn-tbl th,.yn-tbl td{padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left;}
+.yn-tbl th{font-size:11px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.04em;}
+.yn-tbl .r{text-align:right;}
+.yn-tbl .bgt-acct{width:100%;min-width:150px;}
+.yn-num{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.yn-sub{display:block;font-size:11.5px;color:var(--soft);}
+.yn-warnt{color:#BC4A33;}
+.yn-same td{color:var(--soft);}
+.yn-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;}
+.yn-step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--card);}
+.yn-stephead{display:flex;justify-content:space-between;font-weight:600;font-size:13.5px;}
+.yn-attr{font-size:10.5px;color:var(--soft);margin:14px 0 0;line-height:1.4;}
+@media (max-width:620px){ .yn-grid2{grid-template-columns:1fr;} }
 </style>
 </head>
 <body>
@@ -496,7 +534,7 @@ function shellHTML(){
   +   '<div class="bgt-brand"><span class="bgt-logo">'+ic("wallet")+'</span><div><div class="bgt-kicker">Monthly plan</div><h1 class="bgt-h1">Budget &amp; Transfers</h1></div></div>'
   +   '<div class="bgt-controls">'
   +     '<span class="bgt-save" id="saveStatus">All changes saved</span>'
-  +     '<div class="bgt-toolbar"><button class="bgt-btn" data-action="sync-now" title="Pull from your private repo, merge, and push">Sync now</button><button class="bgt-btn" data-action="sync-open" title="Sync settings">Sync\u2026</button><button class="bgt-btn" data-action="export">Export</button><button class="bgt-btn" data-action="import">Load</button></div>'
+  +     '<div class="bgt-toolbar"><button class="bgt-btn" data-action="sync-now" title="Pull from your private repo, merge, and push">Sync now</button><button class="bgt-btn" data-action="sync-open" title="Sync settings">Sync\u2026</button><button class="bgt-btn" data-action="export">Export</button><button class="bgt-btn" data-action="import">Load</button><button class="bgt-btn" data-action="ynab-open" title="Assign budgets and split transfers in YNAB">YNAB</button></div>'
   +     '<select class="bgt-select" id="currencySel">'+CURRENCIES.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join("")+'</select>'
   +     '<div class="bgt-monthnav"><button data-action="prev" aria-label="Previous month">'+ic("chevL")+'</button><span class="bgt-month" id="monthLabel"></span><button data-action="next" aria-label="Next month">'+ic("chevR")+'</button></div>'
   +   '</div>'
@@ -543,7 +581,8 @@ function shellHTML(){
   +     '<button class="bgt-btn" data-action="sync-forget">Forget token</button>'
   +     '<button class="bgt-btn" data-action="sync-close">Cancel</button>'
   +     '<button class="bgt-btn" data-action="sync-save">Save</button></div>'
-  + '</div></div>';
+  + '</div></div>'
+  + ynShellHTML();
 }
 function cardShell(cat){
   var m = (cat==="income") ? { label:"Income", hint:"Paychecks land in Short Term Savings", color:"#1F7A5C", soft:"#E4F0EA", icon:"sparkle" } : CAT[cat];
@@ -1809,6 +1848,7 @@ function wireEvents(){
     else if(a==="sync-backup"){ downloadBackup(); }
     else if(a==="export"){ exportData(); }
     else if(a==="import"){ $("#fileInput").click(); }
+    else if(a==="ynab-open"){ openYnab(); }
   });
   $("#fileInput").addEventListener("change", function(e){
     var f = e.target.files && e.target.files[0]; if(!f) return;
@@ -1819,8 +1859,613 @@ function wireEvents(){
   });
 }
 
+/* =====================================================================
+   YNAB — assign this month's lines to YNAB categories, and split the
+   month's account transfers in YNAB by the lines behind them.
+
+   Storage (kept apart from the budget data, so neither ever travels in an
+   export or a synced file):
+     budget:ynab       client id, plan id, account and category mapping  (localStorage)
+     budget:ynab-tok   access token                                      (sessionStorage)
+   The token is never written to localStorage.
+
+   Not affiliated, associated, or in any way officially connected with YNAB
+   or any of its subsidiaries or affiliates. The official YNAB website can
+   be found at https://www.ynab.com.
+   ===================================================================== */
+var YN_CFG_KEY   = "budget:ynab";
+var YN_TOK_KEY   = "budget:ynab-tok";
+var YN_STATE_KEY = "budget:ynab-oauth-state";
+var YN_API  = "https://api.ynab.com/v1";
+var YN_AUTH = "https://app.ynab.com/oauth/authorize";
+var YN_SKIP = "__skip";
+var YN_STAGING = "Variable Checking";   /* every savings/expense transfer leaves from here (see buildPlan) */
+var YN_LOOKBACK_DAYS = 10;              /* transfers for a month are often made a few days before it starts */
+
+var yn = { busy:null, error:null, notice:null, data:null, loadedFor:null,
+           assignPicks:null, txnPick:{}, remCat:{}, redirect:null };
+
+function ynSS(){ try { return window.sessionStorage; } catch(e){ return null; } }
+function ynSSGet(k){ try { var s = ynSS(); return s ? s.getItem(k) : null; } catch(e){ return null; } }
+function ynSSSet(k,v){ try { var s = ynSS(); if(s) s.setItem(k,v); } catch(e){} }
+function ynSSDel(k){ try { var s = ynSS(); if(s) s.removeItem(k); } catch(e){} }
+
+function ynCfg(){
+  var c = { clientId:"", planId:"", planName:"", acctMap:{}, catMap:{} };
+  try {
+    var s = JSON.parse(lsGet(YN_CFG_KEY) || "{}");
+    for(var k in c){ if(s[k] !== undefined && s[k] !== null) c[k] = s[k]; }
+  } catch(e){}
+  if(typeof c.acctMap !== "object") c.acctMap = {};
+  if(typeof c.catMap !== "object") c.catMap = {};
+  return c;
+}
+function ynSaveCfg(c){ lsSet(YN_CFG_KEY, JSON.stringify(c)); }
+
+function ynToken(){
+  try {
+    var t = JSON.parse(ynSSGet(YN_TOK_KEY) || "null");
+    if(!t) return null;
+    if(Date.now() >= t.expiresAt){ ynSSDel(YN_TOK_KEY); return null; }
+    return t;
+  } catch(e){ return null; }
+}
+function ynSetToken(tok, secs){
+  ynSSSet(YN_TOK_KEY, JSON.stringify({ accessToken:tok, expiresAt:Date.now() + secs*1000 - 30000 }));
+}
+
+/* ---------- auth (OAuth implicit grant, same as Keplinger Lake Expenses) ---------- */
+function ynRedirectUri(){ return location.origin + location.pathname; }
+function ynConnect(clientId){
+  var st = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  ynSSSet(YN_STATE_KEY, st);
+  /* No scope parameter: this app writes (assigns and categorizes), so it needs full access. */
+  location.assign(YN_AUTH
+    + "?client_id="    + encodeURIComponent(clientId)
+    + "&redirect_uri=" + encodeURIComponent(ynRedirectUri())
+    + "&response_type=token"
+    + "&state="        + encodeURIComponent(st));
+}
+/* Runs once at startup, before anything else reads the address. Returns "ok" | "denied" | "bad-state" | null. */
+function ynCaptureRedirect(){
+  var hash = location.hash || "";
+  if(hash.indexOf("access_token=") === -1 && hash.indexOf("error=") === -1) return null;
+  var p = new URLSearchParams(hash.replace(/^#/, ""));
+  var expected = ynSSGet(YN_STATE_KEY);
+  ynSSDel(YN_STATE_KEY);
+  try { history.replaceState(null, "", location.pathname + location.search); } catch(e){ location.hash = ""; }
+  if(p.get("error")) return "denied";
+  if(!expected || p.get("state") !== expected) return "bad-state";
+  var tok = p.get("access_token");
+  if(!tok) return "denied";
+  var secs = parseInt(p.get("expires_in") || "7200", 10);
+  ynSetToken(tok, isFinite(secs) ? secs : 7200);
+  return "ok";
+}
+function ynDisconnect(){ ynSSDel(YN_TOK_KEY); yn.data = null; yn.loadedFor = null; yn.error = null; renderYnab(); }
+
+/* ---------- API ---------- */
+function ynErr(message, kind){ var e = new Error(message); e.kind = kind; return e; }
+function ynDescribe(status, body){
+  var id = (body && body.error && body.error.id) || String(status);
+  var detail = body && body.error && body.error.detail ? " (" + body.error.detail + ")" : "";
+  switch(id){
+    case "400":   return ["YNAB rejected the request" + detail + ". Nothing was changed.","bad-request"];
+    case "401":   return ["Your YNAB session has expired or was revoked. Connect again.","auth"];
+    case "403.1": return ["That YNAB subscription has lapsed, so the API will not return data.","subscription"];
+    case "403.2": return ["That YNAB trial has expired, so the API will not return data.","subscription"];
+    case "403.3": return ["This YNAB connection is read-only, so nothing was changed. Disconnect, then connect again.","scope"];
+    case "403.4": return ["YNAB refused the request for exceeding a data limit.","limit"];
+    case "404.1": return ["That API address does not exist. Check the plan.","not-found"];
+    case "404.2": return ["No plan, category or transaction with that id. Refresh and try again.","not-found"];
+    case "409":   return ["YNAB reported a conflict" + detail + ". Nothing was changed.","conflict"];
+    case "429":   return ["YNAB allows 200 requests an hour and this connection has hit the limit. Wait a while, then try again.","rate-limit"];
+    case "500":   return ["YNAB had an internal error. Try again shortly.","server"];
+    case "503":   return ["YNAB is unavailable or the request timed out. Try again shortly.","server"];
+  }
+  if(status === 401) return ["Your YNAB session has expired or was revoked. Connect again.","auth"];
+  if(status === 429) return ["YNAB allows 200 requests an hour and this connection has hit the limit. Wait a while, then try again.","rate-limit"];
+  return ["YNAB returned an unexpected response (" + status + ")" + detail + ".","unknown"];
+}
+async function ynApi(path, method, body){
+  var t = ynToken();
+  if(!t) throw ynErr("Not connected to YNAB.","auth");
+  var opts = { method: method || "GET", headers:{ Authorization:"Bearer " + t.accessToken } };
+  if(body !== undefined){ opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  var res;
+  try { res = await fetch(YN_API + path, opts); }
+  catch(e){ throw ynErr("Could not reach YNAB. Check your network connection.","network"); }
+  var data = null;
+  try { data = await res.json(); } catch(e){}
+  if(!res.ok){
+    var d = ynDescribe(res.status, data);
+    if(d[1] === "auth") ynSSDel(YN_TOK_KEY);
+    throw ynErr(d[0], d[1]);
+  }
+  return data ? data.data : null;
+}
+function ynPlanPath(c){ return "/plans/" + encodeURIComponent(c.planId); }
+
+/* ---------- helpers ---------- */
+function ynNorm(s){ return String(s || "").toLowerCase().replace(/\([^)]*\)/g, "").replace(/[^a-z0-9]/g, ""); }
+function ynMilli(n){ return Math.round(num(n) * 1000); }
+function ynFromMilli(m){ return (m || 0) / 1000; }
+function ynMonthStart(key){ return key + "-01"; }
+function ynMonthEnd(key){
+  var y = +key.slice(0,4), m = +key.slice(5,7);
+  return key + "-" + pad2(new Date(y, m, 0).getDate());
+}
+function ynDaysBefore(iso, days){
+  var d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - days);
+  return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate());
+}
+
+/* The month's lines as YNAB should see them: your share for shared lines, card
+   statements reduced by the charges itemised under them (those charges are their
+   own lines), and the derived Roth contribution included. Lines with no amount are left out. */
+function ynLines(d){
+  d = withRetirement(d);
+  var out = [];
+  function add(section, name, amount, account){
+    if(!name || Math.abs(amount) < 0.005) return;
+    out.push({ section:section, name:name, amount:Math.round(amount*100)/100, account:account || "" });
+  }
+  (d.fixed || []).forEach(function(i){ if(String(i.amount).trim() !== "") add("Fixed", i.name, num(i.amount), i.account); });
+  (d.variable || []).forEach(function(i){ if(String(i.amount).trim() !== "") add("Variable", i.name, num(i.amount), i.account); });
+  var shared = d.shared || [], kidsOf = {};
+  shared.forEach(function(i){ if(isOnCard(i)) (kidsOf[i.onCard] = kidsOf[i.onCard] || []).push(i); });
+  var parentAcct = {};
+  shared.forEach(function(p){ if(!isOnCard(p)) parentAcct[p.name] = p.account; });
+  shared.forEach(function(i){
+    if(String(i.amount).trim() === "") return;
+    if(isOnCard(i)){ add("Shared", i.name, sharedPart(i), i.account || parentAcct[i.onCard]); return; }
+    var kids = kidsOf[i.name];
+    add("Shared", i.name, kids ? remainderOf(i, kids).you : sharedPart(i), i.account);
+  });
+  (d.savings || []).forEach(function(i){ if(String(i.amount).trim() !== "") add("Savings", i.name, num(i.amount), i.account); });
+  return out;
+}
+
+function ynCatList(){
+  return (yn.data && yn.data.cats) || [];
+}
+function ynCatById(id){
+  var l = ynCatList();
+  for(var i=0;i<l.length;i++){ if(l[i].id === id) return l[i]; }
+  return null;
+}
+/* Saved choice first; otherwise an exact name match (ignoring case, emoji, punctuation and
+   anything in brackets, so "Kindle (11th)" finds "Kindle"). Never guesses beyond that. */
+function ynCatFor(name, c){
+  var saved = c.catMap[name];
+  if(saved === YN_SKIP) return null;
+  if(saved && ynCatById(saved)) return saved;
+  var n = ynNorm(name);
+  if(!n) return null;
+  var l = ynCatList();
+  for(var i=0;i<l.length;i++){ if(ynNorm(l[i].name) === n) return l[i].id; }
+  return null;
+}
+function ynAccts(){ return (yn.data && yn.data.accounts) || []; }
+function ynAcctById(id){
+  var l = ynAccts();
+  for(var i=0;i<l.length;i++){ if(l[i].id === id) return l[i]; }
+  return null;
+}
+function ynAcctFor(plannerName, c){
+  var saved = c.acctMap[plannerName];
+  if(saved === YN_SKIP) return null;
+  if(saved && ynAcctById(saved)) return ynAcctById(saved);
+  var n = ynNorm(plannerName), l = ynAccts();
+  for(var i=0;i<l.length;i++){ if(ynNorm(l[i].name) === n) return l[i]; }
+  return null;
+}
+
+/* ---------- loading ---------- */
+async function ynLoad(force){
+  var c = ynCfg(), key = state.monthKey;
+  if(!force && yn.data && yn.loadedFor === c.planId + "|" + key) return;
+  yn.busy = "Reading " + (c.planName || "your plan") + " for " + monthLabel(key) + "…";
+  yn.error = null; renderYnab();
+  try {
+    var base = ynPlanPath(c);
+    var since = ynDaysBefore(ynMonthStart(key), YN_LOOKBACK_DAYS);
+    var r = await Promise.all([
+      ynApi(base + "/accounts"),
+      ynApi(base + "/categories"),
+      ynApi(base + "/months/" + ynMonthStart(key)),
+      ynApi(base + "/transactions?since_date=" + since)
+    ]);
+    var accounts = (r[0].accounts || []).filter(function(a){ return !a.deleted && !a.closed; });
+    var cats = [];
+    (r[1].category_groups || []).forEach(function(g){
+      if(g.deleted || /^credit card payments$/i.test(g.name || "")) return;
+      (g.categories || []).forEach(function(ct){
+        if(ct.deleted || ct.internal) return;
+        cats.push({ id:ct.id, name:ct.name, group:g.name, hidden:!!(ct.hidden || g.hidden) });
+      });
+    });
+    var budgeted = {};
+    ((r[2].month && r[2].month.categories) || []).forEach(function(ct){ budgeted[ct.id] = ct.budgeted || 0; });
+    var end = ynMonthEnd(key);
+    var txns = (r[3].transactions || []).filter(function(t){ return !t.deleted && t.date <= end; });
+    yn.data = { accounts:accounts, cats:cats, budgeted:budgeted, txns:txns };
+    yn.loadedFor = c.planId + "|" + key;
+    yn.assignPicks = null; yn.txnPick = {}; yn.remCat = {};
+  } catch(e){
+    yn.error = e;
+  }
+  yn.busy = null;
+  renderYnab();
+}
+
+/* ---------- assign budgets ---------- */
+function ynAssignRows(c){
+  var by = {}, order = [];
+  ynLines(state.data).forEach(function(l){
+    var id = ynCatFor(l.name, c);
+    if(!id) return;
+    if(!by[id]){ by[id] = { id:id, lines:[], planned:0 }; order.push(id); }
+    by[id].lines.push(l.name);
+    by[id].planned += ynMilli(l.amount);
+  });
+  return order.map(function(id){
+    var r = by[id], cat = ynCatById(id);
+    r.name = cat ? cat.name : id;
+    r.current = (yn.data.budgeted[id] || 0);
+    r.same = r.current === r.planned;
+    return r;
+  });
+}
+function ynDefaultPick(r){ return !r.same && r.planned >= 0; }
+
+async function ynApplyAssign(){
+  var c = ynCfg(), rows = ynAssignRows(c), todo = [];
+  rows.forEach(function(r){
+    var picked = yn.assignPicks && yn.assignPicks.hasOwnProperty(r.id) ? yn.assignPicks[r.id] : ynDefaultPick(r);
+    if(picked && !r.same) todo.push(r);
+  });
+  if(!todo.length){ yn.notice = "Nothing ticked to assign."; renderYnab(); return; }
+  if(!confirm("Set the assigned amount for " + todo.length + " categor" + (todo.length===1?"y":"ies") + " in " + (c.planName || "YNAB") + " for " + monthLabel(state.monthKey) + "? This replaces what is assigned there now.")) return;
+  var done = 0;
+  yn.error = null;
+  try {
+    for(var i=0;i<todo.length;i++){
+      yn.busy = "Assigning " + (i+1) + " of " + todo.length + "…"; renderYnab();
+      await ynApi(ynPlanPath(c) + "/months/" + ynMonthStart(state.monthKey) + "/categories/" + encodeURIComponent(todo[i].id),
+                  "PATCH", { category:{ budgeted: todo[i].planned } });
+      yn.data.budgeted[todo[i].id] = todo[i].planned;
+      done++;
+    }
+    yn.notice = "Assigned " + done + " categor" + (done===1?"y":"ies") + " in YNAB.";
+  } catch(e){
+    yn.error = e;
+    yn.notice = done ? "Assigned " + done + " before YNAB stopped the rest." : null;
+  }
+  yn.busy = null; yn.assignPicks = null;
+  renderYnab();
+}
+
+/* ---------- split transfers ---------- */
+/* One entry per transfer on the slip that leaves Variable Checking for another account. The
+   lump from Short Term Savings only moves money into Variable Checking, so it has no categories. */
+function ynSteps(c){
+  var plan = buildPlan(state.data), lines = ynLines(state.data);
+  return plan.order.filter(function(o){ return o.from === YN_STAGING && o.to !== HUB; }).map(function(o){
+    var s = { key:o.to, from:o.from, to:o.to, amount:o.amount, lines:lines.filter(function(l){ return l.account === o.to; }) };
+    var fa = ynAcctFor(o.from, c), ta = ynAcctFor(o.to, c);
+    s.fromAcct = fa; s.toAcct = ta;
+    if(fa && fa.on_budget && ta && ta.on_budget){ s.mode = "both-budget"; return s; }
+    if(fa && fa.on_budget){ s.mode = "split"; s.side = fa; s.sign = -1; }
+    else if(ta && ta.on_budget){ s.mode = "split"; s.side = ta; s.sign = 1; }
+    else { s.mode = "none"; return s; }
+    var want = s.sign * ynMilli(o.amount), from = ynDaysBefore(ynMonthStart(state.monthKey), YN_LOOKBACK_DAYS);
+    s.candidates = yn.data.txns.filter(function(t){
+      return t.account_id === s.side.id && t.date >= from && (s.sign < 0 ? t.amount < 0 : t.amount > 0);
+    }).sort(function(a,b){ return Math.abs(a.amount - want) - Math.abs(b.amount - want) || (a.date < b.date ? -1 : 1); });
+    return s;
+  });
+}
+function ynPickedTxn(s, usedIds){
+  if(yn.txnPick.hasOwnProperty(s.key)){
+    var id = yn.txnPick[s.key];
+    for(var i=0;i<s.candidates.length;i++){ if(s.candidates[i].id === id) return s.candidates[i]; }
+    return null;
+  }
+  var want = s.sign * ynMilli(s.amount);
+  for(var j=0;j<s.candidates.length;j++){
+    var t = s.candidates[j];
+    if(Math.abs(t.amount - want) <= 10 && !usedIds[t.id] && !(t.subtransactions && t.subtransactions.length)) return t;
+  }
+  return null;
+}
+/* The split YNAB would receive: one part per line with a category, and whatever is left
+   (buffer, rollover already in the account, lines without a category, or a transaction
+   for a different amount) as one more part. Amounts are YNAB milliunits, signed like the transaction. */
+function ynSplitFor(s, t, c){
+  var parts = [], unmapped = [];
+  s.lines.forEach(function(l){
+    var id = ynCatFor(l.name, c);
+    if(id) parts.push({ name:l.name, category_id:id, amount:s.sign * ynMilli(l.amount) });
+    else unmapped.push(l.name);
+  });
+  var sum = parts.reduce(function(a,p){ return a + p.amount; }, 0);
+  var rem = t.amount - sum;
+  return { parts:parts, unmapped:unmapped, remainder:rem };
+}
+function ynSplitPayload(s, t, c){
+  var sp = ynSplitFor(s, t, c), subs = sp.parts.map(function(p){
+    return { amount:p.amount, category_id:p.category_id, memo:p.name };
+  });
+  if(sp.remainder !== 0){
+    subs.push({ amount:sp.remainder, category_id: yn.remCat[s.key] || null,
+                memo: sp.unmapped.length ? sp.unmapped.join(", ") : "Rest of transfer" });
+  }
+  if(!subs.length) return null;
+  if(subs.length === 1) return { id:t.id, category_id:subs[0].category_id };
+  /* A split transfer keeps each part pointed at the same transfer payee. */
+  if(t.transfer_account_id) subs.forEach(function(x){ x.payee_id = t.payee_id; });
+  return { id:t.id, category_id:null, subtransactions:subs };
+}
+async function ynApplySplit(key){
+  var c = ynCfg(), steps = ynSteps(c), used = {}, s = null, t = null;
+  steps.forEach(function(x){
+    if(x.mode !== "split") return;
+    var p = ynPickedTxn(x, used);
+    if(p) used[p.id] = true;
+    if(x.key === key){ s = x; t = p; }
+  });
+  if(!s || !t) return;
+  if(t.subtransactions && t.subtransactions.length){ yn.notice = "That transaction is already split. YNAB’s API can’t change an existing split, so edit it in YNAB."; renderYnab(); return; }
+  var body = ynSplitPayload(s, t, c);
+  if(!body){ yn.notice = "Nothing to categorize for " + s.to + "."; renderYnab(); return; }
+  var desc = body.subtransactions ? "split into " + body.subtransactions.length + " parts" : "categorized";
+  if(!confirm("The " + fmt(Math.abs(ynFromMilli(t.amount))) + " transaction on " + t.date + " in " + s.side.name + " will be " + desc + " in YNAB. Go ahead?")) return;
+  yn.busy = "Updating the transaction in YNAB…"; yn.error = null; renderYnab();
+  try {
+    await ynApi(ynPlanPath(c) + "/transactions", "PATCH", { transactions:[body] });
+    yn.busy = null;
+    yn.notice = "Updated the " + s.to + " transfer in YNAB.";
+    await ynLoad(true);
+    return;
+  } catch(e){ yn.error = e; }
+  yn.busy = null;
+  renderYnab();
+}
+
+/* ---------- view ---------- */
+function ynCatOptions(selected, withSkip, emptyLabel){
+  var html = '<option value="">' + esc(emptyLabel || "Choose a category") + '</option>';
+  if(withSkip) html += '<option value="' + YN_SKIP + '"' + (selected === YN_SKIP ? " selected" : "") + '>Don’t send to YNAB</option>';
+  var group = null;
+  ynCatList().forEach(function(ct){
+    if(ct.group !== group){ if(group !== null) html += '</optgroup>'; group = ct.group; html += '<optgroup label="' + esc(group) + '">'; }
+    html += '<option value="' + esc(ct.id) + '"' + (ct.id === selected ? " selected" : "") + '>' + esc(ct.name) + (ct.hidden ? " (hidden)" : "") + '</option>';
+  });
+  if(group !== null) html += '</optgroup>';
+  return html;
+}
+function ynMoney(m){ return fmt(ynFromMilli(m)); }
+
+function ynSetupHTML(c){
+  var uri = ynRedirectUri(), html = "";
+  html += '<p class="bgt-ordersub">Connect once to let this app assign your monthly lines and split your transfers in YNAB. Nothing changes in YNAB until you press a button and confirm.</p>';
+  if(location.protocol === "file:")
+    html += '<div class="bgt-warn">' + ic("warn") + '<span>YNAB can’t send you back to a file on disk. Open the app from its web address to connect.</span></div>';
+  html += '<ol class="yn-steps">';
+  html += '<li><b>Allow this page in your YNAB app.</b> In YNAB, Account Settings → Developer Settings, open the OAuth application you already use (or create one) and add this redirect URI on its own line:'
+       +  '<code class="yn-uri">' + esc(uri) + '</code>'
+       +  '<button class="bgt-btn" data-yn="copy-uri">Copy address</button></li>';
+  html += '<li><b>Paste its Client ID.</b> The Client Secret is never needed here.'
+       +  '<div class="yn-row"><input type="text" class="bgt-in" id="ynClient" placeholder="Client ID" autocomplete="off" spellcheck="false" value="' + esc(c.clientId) + '">'
+       +  '<button class="bgt-btn yn-primary" data-yn="connect">Connect to YNAB</button></div></li>';
+  html += '</ol>';
+  return html;
+}
+function ynPlanPickHTML(){
+  return '<p class="bgt-ordersub">Choose the YNAB plan to work with.</p><div id="ynPlans"><p class="yn-dim">Loading plans…</p></div>';
+}
+
+function ynMainHTML(c){
+  var d = yn.data, html = "";
+  /* accounts */
+  var acctOpts = function(sel){
+    var h = '<option value="">Not in this plan</option>';
+    ynAccts().forEach(function(a){ h += '<option value="' + esc(a.id) + '"' + (a.id === sel ? " selected" : "") + '>' + esc(a.name) + (a.on_budget ? "" : " (tracking)") + '</option>'; });
+    return h;
+  };
+  html += '<details class="yn-det"><summary>Accounts</summary><p class="yn-dim">Which YNAB account each account on the slip is. Tracking accounts are marked.</p><div class="yn-grid2">';
+  ACCOUNTS.forEach(function(a){
+    var m = ynAcctFor(a.name, c);
+    html += '<label class="yn-lbl">' + esc(a.name) + '</label><select class="bgt-acct" data-yn-acct="' + esc(a.name) + '">' + acctOpts(m ? m.id : "") + '</select>';
+  });
+  html += '</div></details>';
+
+  /* line -> category */
+  var lines = ynLines(state.data);
+  html += '<details class="yn-det" open><summary>Categories for this month’s lines</summary>';
+  if(!lines.length) html += '<p class="yn-dim">This month has no lines yet.</p>';
+  else {
+    html += '<table class="yn-tbl"><thead><tr><th>Line</th><th class="r">Amount</th><th>YNAB category</th></tr></thead><tbody>';
+    lines.forEach(function(l){
+      var sel = c.catMap[l.name] === YN_SKIP ? YN_SKIP : (ynCatFor(l.name, c) || "");
+      html += '<tr><td>' + esc(l.name) + '<span class="yn-sub">' + esc(l.section) + (l.account ? " · " + esc(l.account) : "") + '</span></td>'
+           +  '<td class="r yn-num">' + fmt(l.amount) + '</td>'
+           +  '<td><select class="bgt-acct" data-yn-cat="' + esc(l.name) + '">' + ynCatOptions(sel, true, "No category yet") + '</select></td></tr>';
+    });
+    html += '</tbody></table><p class="yn-dim">Choices are remembered by line name for later months.</p>';
+  }
+  html += '</details>';
+
+  /* assign */
+  var rows = ynAssignRows(c);
+  html += '<section class="yn-sec"><h4>Assign budgets for ' + esc(monthLabel(state.monthKey)) + '</h4>';
+  if(!rows.length) html += '<p class="yn-dim">Give the lines above a category first.</p>';
+  else {
+    html += '<table class="yn-tbl"><thead><tr><th></th><th>YNAB category</th><th class="r">From this app</th><th class="r">Assigned now</th></tr></thead><tbody>';
+    rows.forEach(function(r){
+      var picked = yn.assignPicks && yn.assignPicks.hasOwnProperty(r.id) ? yn.assignPicks[r.id] : ynDefaultPick(r);
+      html += '<tr' + (r.same ? ' class="yn-same"' : '') + '><td><input type="checkbox" data-yn-pick="' + esc(r.id) + '"' + (picked && !r.same ? " checked" : "") + (r.same ? " disabled" : "") + '></td>'
+           +  '<td>' + esc(r.name) + (r.lines.length > 1 || r.lines[0] !== r.name ? '<span class="yn-sub">' + esc(r.lines.join(" + ")) + '</span>' : '')
+           +  (r.planned < 0 ? '<span class="yn-sub yn-warnt">Negative: money taken out of this category</span>' : '') + '</td>'
+           +  '<td class="r yn-num">' + ynMoney(r.planned) + '</td><td class="r yn-num">' + (r.same ? "✓ " : "") + ynMoney(r.current) + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    html += '<div class="yn-foot"><span class="yn-dim">Ticked categories get the amount from this app. It replaces what is assigned in YNAB now.</span><button class="bgt-btn yn-primary" data-yn="assign">Assign in YNAB</button></div>';
+  }
+  html += '</section>';
+
+  /* split transfers */
+  var steps = ynSteps(c), used = {};
+  html += '<section class="yn-sec"><h4>Split this month’s transfers</h4>';
+  if(!steps.length) html += '<p class="yn-dim">The slip has no transfers out of ' + esc(YN_STAGING) + ' this month.</p>';
+  steps.forEach(function(s){
+    html += '<div class="yn-step"><div class="yn-stephead"><span>' + esc(s.from) + ' → ' + esc(s.to) + '</span><span class="yn-num">' + fmt(s.amount) + '</span></div>';
+    if(s.mode === "both-budget"){
+      html += '<p class="yn-dim">Both accounts are budget accounts in YNAB, and YNAB doesn’t put categories on a transfer between two budget accounts. Assign budgets above covers these lines.</p></div>';
+      return;
+    }
+    if(s.mode === "none"){
+      html += '<p class="yn-dim">Neither account is a budget account in this YNAB plan, so there is nothing to categorize. Check Accounts above.</p></div>';
+      return;
+    }
+    var t = ynPickedTxn(s, used);
+    if(t) used[t.id] = true;
+    var opts = '<option value="">None of these</option>';
+    s.candidates.forEach(function(x){
+      opts += '<option value="' + esc(x.id) + '"' + (t && t.id === x.id ? " selected" : "") + '>' + esc(x.date + " · " + (x.payee_name || "No payee") + " · " + fmt(Math.abs(ynFromMilli(x.amount)))) + (x.subtransactions && x.subtransactions.length ? " (already split)" : "") + '</option>';
+    });
+    html += '<div class="yn-row"><span class="yn-dim">In ' + esc(s.side.name) + ':</span><select class="bgt-acct" data-yn-txn="' + esc(s.key) + '">' + opts + '</select></div>';
+    if(!t){
+      html += '<p class="yn-dim">' + (s.candidates.length ? "No transaction for exactly this amount. Pick one above if it’s there." : "YNAB has no transaction for this yet. Refresh once it has imported.") + '</p></div>';
+      return;
+    }
+    if(t.subtransactions && t.subtransactions.length){
+      html += '<p class="yn-dim">Already split in YNAB. YNAB’s API can’t change an existing split, so edit it in YNAB if it needs changing.</p></div>';
+      return;
+    }
+    var sp = ynSplitFor(s, t, c);
+    if(t.category_id && ynCatById(t.category_id)) html += '<p class="yn-dim">Now categorized as ' + esc(ynCatById(t.category_id).name) + '. Splitting replaces that.</p>';
+    html += '<table class="yn-tbl"><tbody>';
+    sp.parts.forEach(function(p){
+      var ct = ynCatById(p.category_id);
+      html += '<tr><td>' + esc(p.name) + '</td><td>' + esc(ct ? ct.name : "") + '</td><td class="r yn-num">' + fmt(Math.abs(ynFromMilli(p.amount))) + '</td></tr>';
+    });
+    if(sp.remainder !== 0){
+      html += '<tr><td>' + (sp.unmapped.length ? esc(sp.unmapped.join(", ")) : "Rest of the transfer") + '<span class="yn-sub">Buffer, money already in the account' + (sp.unmapped.length ? ", or lines with no category" : "") + '</span></td>'
+           +  '<td><select class="bgt-acct" data-yn-rem="' + esc(s.key) + '">' + ynCatOptions(yn.remCat[s.key] || "", false, "Leave uncategorized") + '</select></td>'
+           +  '<td class="r yn-num' + ((sp.remainder * s.sign) < 0 ? ' yn-warnt' : '') + '">' + (sp.remainder * s.sign < 0 ? "−" : "") + fmt(Math.abs(ynFromMilli(sp.remainder))) + '</td></tr>';
+    }
+    html += '</tbody></table>';
+    if(sp.remainder * s.sign < 0) html += '<p class="yn-dim yn-warnt">The lines add up to more than this transaction. Check you picked the right one.</p>';
+    html += '<div class="yn-foot"><span></span><button class="bgt-btn yn-primary" data-yn="split" data-key="' + esc(s.key) + '"' + (!sp.parts.length ? " disabled" : "") + '>Split in YNAB</button></div></div>';
+  });
+  html += '</section>';
+  return html;
+}
+
+function renderYnab(){
+  var box = $("#ynBody"); if(!box) return;
+  var c = ynCfg(), html = "";
+  var head = $("#ynHead");
+  if(head){
+    head.innerHTML = (c.planName && ynToken() ? '<span class="yn-chip">' + esc(c.planName) + '</span><span class="yn-chip">' + Math.max(0, Math.round((ynToken().expiresAt - Date.now())/60000)) + ' min left</span>' : '');
+  }
+  if(onSharedPagesOrigin()){
+    html += '<div class="bgt-warn">' + ic("warn") + '<span>This page shares an origin with your other GitHub Pages sites, so they can read the YNAB session while this tab is open. It ends when the tab closes or after about two hours.</span></div>';
+  }
+  if(yn.redirect === "denied") html += '<div class="bgt-warn">' + ic("warn") + '<span>YNAB didn’t grant access.</span></div>';
+  if(yn.redirect === "bad-state") html += '<div class="bgt-warn">' + ic("warn") + '<span>That sign-in didn’t start from this page, so it was ignored. Connect again.</span></div>';
+  if(yn.error){
+    html += '<div class="yn-err">' + esc(yn.error.message)
+         + (yn.error.kind === "auth" && c.clientId ? ' <button class="bgt-btn" data-yn="reconnect">Connect again</button>' : '')
+         + (yn.error.kind === "not-found" ? ' <button class="bgt-btn" data-yn="pick-plan">Pick the plan again</button>' : '')
+         + '</div>';
+  }
+  if(yn.notice) html += '<div class="yn-ok">' + esc(yn.notice) + '</div>';
+  if(yn.busy){ box.innerHTML = html + '<p class="yn-dim yn-busy">' + esc(yn.busy) + '</p>'; return; }
+
+  if(!c.clientId || !ynToken()){ box.innerHTML = html + ynSetupHTML(c); return; }
+  if(!c.planId){ box.innerHTML = html + ynPlanPickHTML(); ynLoadPlans(); return; }
+  if(!yn.data || yn.loadedFor !== c.planId + "|" + state.monthKey){
+    box.innerHTML = html;
+    if(!yn.error) ynLoad(false);
+    return;
+  }
+  box.innerHTML = html + ynMainHTML(c);
+}
+function ynLoadPlans(){
+  ynApi("/plans").then(function(d){
+    var el = $("#ynPlans"); if(!el) return;
+    var plans = (d && d.plans) || [];
+    el.innerHTML = plans.length
+      ? plans.map(function(p){ return '<button class="bgt-btn yn-plan" data-yn="plan" data-id="' + esc(p.id) + '" data-name="' + esc(p.name) + '">' + esc(p.name) + '</button>'; }).join("")
+      : '<p class="yn-dim">No plans on this YNAB account.</p>';
+  }).catch(function(e){ yn.error = e; renderYnab(); });
+}
+
+function openYnab(){
+  yn.notice = null;
+  if(yn.loadedFor && yn.loadedFor.split("|")[1] !== state.monthKey){ yn.data = null; }
+  $("#ynMonth").textContent = monthLabel(state.monthKey);
+  $("#ynWrap").style.display = "flex";
+  renderYnab();
+}
+function closeYnab(){ $("#ynWrap").style.display = "none"; yn.redirect = null; }
+
+function ynShellHTML(){
+  return '<div class="bgt-modal" id="ynWrap"><div class="bgt-modalbox yn-box">'
+    + '<div class="yn-top"><h3>YNAB · <span id="ynMonth"></span></h3><span class="yn-flex"></span><span id="ynHead"></span></div>'
+    + '<div id="ynBody"></div>'
+    + '<div class="bgt-modalfoot"><button class="bgt-btn" data-yn="disconnect">Disconnect</button><button class="bgt-btn" data-yn="refresh">Refresh</button><button class="bgt-btn" data-yn="close">Close</button></div>'
+    + '<p class="yn-attr">Not affiliated, associated, or in any way officially connected with YNAB or any of its subsidiaries or affiliates. The official YNAB website can be found at ynab.com.</p>'
+    + '</div></div>';
+}
+
+function wireYnab(){
+  var wrap = $("#ynWrap");
+  wrap.addEventListener("click", function(e){
+    var b = e.target.closest ? e.target.closest("[data-yn]") : null;
+    if(!b || b.disabled) return;
+    var a = b.dataset.yn, c;
+    yn.notice = null;
+    if(a === "close"){ closeYnab(); }
+    else if(a === "copy-uri"){ try { navigator.clipboard.writeText(ynRedirectUri()); } catch(err){} b.textContent = "Copied"; }
+    else if(a === "connect"){
+      var v = ($("#ynClient").value || "").trim();
+      if(!v){ alert("Paste the Client ID first."); return; }
+      flushSave();
+      c = ynCfg(); c.clientId = v; ynSaveCfg(c); ynConnect(v);
+    }
+    else if(a === "reconnect"){ flushSave(); ynConnect(ynCfg().clientId); }
+    else if(a === "plan"){ c = ynCfg(); c.planId = b.dataset.id; c.planName = b.dataset.name; ynSaveCfg(c); yn.data = null; yn.error = null; renderYnab(); }
+    else if(a === "pick-plan"){ c = ynCfg(); c.planId = ""; c.planName = ""; ynSaveCfg(c); yn.data = null; yn.error = null; renderYnab(); }
+    else if(a === "refresh"){ yn.error = null; if(ynToken() && ynCfg().planId) ynLoad(true); else renderYnab(); }
+    else if(a === "disconnect"){ ynDisconnect(); }
+    else if(a === "assign"){ ynApplyAssign(); }
+    else if(a === "split"){ ynApplySplit(b.dataset.key); }
+  });
+  wrap.addEventListener("change", function(e){
+    var t = e.target, c = ynCfg();
+    if(t.dataset.ynCat !== undefined){
+      if(t.value) c.catMap[t.dataset.ynCat] = t.value; else delete c.catMap[t.dataset.ynCat];
+      ynSaveCfg(c); yn.assignPicks = null; renderYnab();
+    } else if(t.dataset.ynAcct !== undefined){
+      c.acctMap[t.dataset.ynAcct] = t.value || YN_SKIP; ynSaveCfg(c); yn.txnPick = {}; renderYnab();
+    } else if(t.dataset.ynPick !== undefined){
+      if(!yn.assignPicks) yn.assignPicks = {};
+      yn.assignPicks[t.dataset.ynPick] = t.checked;
+    } else if(t.dataset.ynTxn !== undefined){
+      yn.txnPick[t.dataset.ynTxn] = t.value; renderYnab();
+    } else if(t.dataset.ynRem !== undefined){
+      if(t.value) yn.remCat[t.dataset.ynRem] = t.value; else delete yn.remCat[t.dataset.ynRem];
+    }
+  });
+}
+
 /* ------------------------------ init ----------------------------- */
 function init(){
+  var ynRedirect = ynCaptureRedirect();   /* first, so the token never lingers in the address bar */
   app = document.getElementById("app");
   migrateStamps();
   state.currency = loadCurrency() || "USD";
@@ -1831,8 +2476,10 @@ function init(){
   $("#currencySel").value = state.currency;
   $("#monthLabel").textContent = monthLabel(state.monthKey);
   wireEvents();
+  wireYnab();
   renderLines();
   updateDerived();
+  if(ynRedirect){ yn.redirect = ynRedirect === "ok" ? null : ynRedirect; openYnab(); }
 
   window.addEventListener("beforeunload", flushSave);
   window.addEventListener("pagehide", flushSave);
