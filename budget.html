@@ -2058,7 +2058,20 @@ function ynAcctFor(plannerName, c){
   if(saved && ynAcctById(saved)) return ynAcctById(saved);
   var n = ynNorm(plannerName), l = ynAccts();
   for(var i=0;i<l.length;i++){ if(ynNorm(l[i].name) === n) return l[i]; }
-  return null;
+  /* Bank imports often name accounts differently ("Ent Variable Checking",
+     "Variable Chk"). Accept a containment match only when exactly one account fits. */
+  var hits = l.filter(function(a){
+    var an = ynNorm(a.name);
+    return an.length >= 4 && n.length >= 4 && (an.indexOf(n) >= 0 || n.indexOf(an) >= 0);
+  });
+  return hits.length === 1 ? hits[0] : null;
+}
+/* The account dropdown, shared by the Accounts list and each transfer. */
+function ynAcctSelectHTML(plannerName, c){
+  var m = ynAcctFor(plannerName, c), sel = m ? m.id : "";
+  var h = '<select class="bgt-acct" data-yn-acct="' + esc(plannerName) + '"><option value="">Not in this plan</option>';
+  ynAccts().forEach(function(a){ h += '<option value="' + esc(a.id) + '"' + (a.id === sel ? " selected" : "") + '>' + esc(a.name) + (a.on_budget ? "" : " (tracking)") + '</option>'; });
+  return h + '</select>';
 }
 
 /* ---------- loading ---------- */
@@ -2269,15 +2282,10 @@ function ynPlanPickHTML(){
 function ynMainHTML(c){
   var d = yn.data, html = "";
   /* accounts */
-  var acctOpts = function(sel){
-    var h = '<option value="">Not in this plan</option>';
-    ynAccts().forEach(function(a){ h += '<option value="' + esc(a.id) + '"' + (a.id === sel ? " selected" : "") + '>' + esc(a.name) + (a.on_budget ? "" : " (tracking)") + '</option>'; });
-    return h;
-  };
-  html += '<details class="yn-det"><summary>Accounts</summary><p class="yn-dim">Which YNAB account each account on the slip is. Tracking accounts are marked.</p><div class="yn-grid2">';
+  var unmatched = ACCOUNTS.filter(function(a){ return c.acctMap[a.name] !== YN_SKIP && !ynAcctFor(a.name, c); }).length;
+  html += '<details class="yn-det"' + (unmatched ? " open" : "") + '><summary>Accounts' + (unmatched ? " \u00b7 " + unmatched + " not matched" : "") + '</summary><p class="yn-dim">Which YNAB account each account on the slip is. Pick \u201cNot in this plan\u201d for an account that lives in another YNAB plan. Tracking accounts are marked.</p><div class="yn-grid2">';
   ACCOUNTS.forEach(function(a){
-    var m = ynAcctFor(a.name, c);
-    html += '<label class="yn-lbl">' + esc(a.name) + '</label><select class="bgt-acct" data-yn-acct="' + esc(a.name) + '">' + acctOpts(m ? m.id : "") + '</select>';
+    html += '<label class="yn-lbl">' + esc(a.name) + '</label>' + ynAcctSelectHTML(a.name, c);
   });
   html += '</div></details>';
 
@@ -2326,7 +2334,14 @@ function ynMainHTML(c){
       return;
     }
     if(s.mode === "none"){
-      html += '<p class="yn-dim">Neither account is a budget account in this YNAB plan, so there is nothing to categorize. Check Accounts above.</p></div>';
+      var why = [];
+      [[s.from, s.fromAcct], [s.to, s.toAcct]].forEach(function(p){
+        if(!p[1]) why.push(c.acctMap[p[0]] === YN_SKIP ? esc(p[0]) + " is set to Not in this plan." : esc(p[0]) + " isn\u2019t matched to a YNAB account yet.");
+        else if(!p[1].on_budget) why.push(esc(p[0]) + " is matched to " + esc(p[1].name) + ", a tracking account.");
+      });
+      html += '<p class="yn-dim">' + why.join(" ") + ' Pick the YNAB account for each side here and the split appears.</p>'
+           +  '<div class="yn-grid2"><label class="yn-lbl">' + esc(s.from) + '</label>' + ynAcctSelectHTML(s.from, c)
+           +  '<label class="yn-lbl">' + esc(s.to) + '</label>' + ynAcctSelectHTML(s.to, c) + '</div></div>';
       return;
     }
     var t = ynPickedTxn(s, used);
