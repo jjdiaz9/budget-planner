@@ -1891,13 +1891,14 @@ function ynSSSet(k,v){ try { var s = ynSS(); if(s) s.setItem(k,v); } catch(e){} 
 function ynSSDel(k){ try { var s = ynSS(); if(s) s.removeItem(k); } catch(e){} }
 
 function ynCfg(){
-  var c = { clientId:"", planId:"", planName:"", acctMap:{}, catMap:{} };
+  var c = { clientId:"", planId:"", planName:"", acctMap:{}, catMap:{}, monthMap:{} };
   try {
     var s = JSON.parse(lsGet(YN_CFG_KEY) || "{}");
     for(var k in c){ if(s[k] !== undefined && s[k] !== null) c[k] = s[k]; }
   } catch(e){}
   if(typeof c.acctMap !== "object") c.acctMap = {};
   if(typeof c.catMap !== "object") c.catMap = {};
+  if(typeof c.monthMap !== "object") c.monthMap = {};
   return c;
 }
 function ynSaveCfg(c){ lsSet(YN_CFG_KEY, JSON.stringify(c)); }
@@ -2082,12 +2083,13 @@ async function ynLoad(force){
   yn.error = null; renderYnab();
   try {
     var base = ynPlanPath(c);
-    var since = ynDaysBefore(ynMonthStart(key), YN_LOOKBACK_DAYS);
+    var since = ynDaysBefore(ynMonthStart(key), YN_LOOKBACK_DAYS), prev = shiftMonth(key, -1);
     var r = await Promise.all([
       ynApi(base + "/accounts"),
       ynApi(base + "/categories"),
       ynApi(base + "/months/" + ynMonthStart(key)),
-      ynApi(base + "/transactions?since_date=" + since)
+      ynApi(base + "/transactions?since_date=" + since),
+      ynApi(base + "/months/" + ynMonthStart(prev))
     ]);
     var accounts = (r[0].accounts || []).filter(function(a){ return !a.deleted && !a.closed; });
     var cats = [];
@@ -2098,8 +2100,13 @@ async function ynLoad(force){
         cats.push({ id:ct.id, name:ct.name, group:g.name, hidden:!!(ct.hidden || g.hidden) });
       });
     });
+    /* Assigned amounts for this month and the month before, since some of a month's
+       lines are paid out at the end of the month before. */
     var budgeted = {};
-    ((r[2].month && r[2].month.categories) || []).forEach(function(ct){ budgeted[ct.id] = ct.budgeted || 0; });
+    [[key, r[2]], [prev, r[4]]].forEach(function(p){
+      var b = budgeted[p[0]] = {};
+      ((p[1].month && p[1].month.categories) || []).forEach(function(ct){ b[ct.id] = ct.budgeted || 0; });
+    });
     var end = ynMonthEnd(key);
     var txns = (r[3].transactions || []).filter(function(t){ return !t.deleted && t.date <= end; });
     yn.data = { accounts:accounts, cats:cats, budgeted:budgeted, txns:txns };
@@ -2113,19 +2120,45 @@ async function ynLoad(force){
 }
 
 /* ---------- assign budgets ---------- */
+/* Which YNAB month a line belongs to. Most lines go to the slip's own month; a line set to
+   "month before" goes to the month before it, because its transfer goes out at the end of that month. */
+function ynLineMonth(slipKey, name, c){ return c.monthMap[name] === "prev" ? shiftMonth(slipKey, -1) : slipKey; }
+function ynMonShort(key){
+  var p = key.split("-"); return new Date(+p[0], +p[1]-1, 1).toLocaleDateString(undefined, { month:"short", year:"numeric" });
+}
+/* A saved slip, without creating or seeding one. The open month uses what is on screen. */
+function ynSlip(key){
+  if(key === state.monthKey) return state.data;
+  var raw = loadMonthRaw(key);
+  return raw && !isEmptyMonth(raw) ? normalize(raw) : null;
+}
+/* One row per YNAB category for this month, plus the month before where this slip has lines
+   set to it. A row's amount is everything that
+   belongs in that YNAB month: the slip's own lines for that month, plus lines from the next
+   slip that are set to the month before. Assigning replaces the amount there, so it has to be the whole of it. */
 function ynAssignRows(c){
-  var by = {}, order = [];
-  ynLines(state.data).forEach(function(l){
-    var id = ynCatFor(l.name, c);
-    if(!id) return;
-    if(!by[id]){ by[id] = { id:id, lines:[], planned:0 }; order.push(id); }
-    by[id].lines.push(l.name);
-    by[id].planned += ynMilli(l.amount);
+  var S = state.monthKey, P = shiftMonth(S, -1), N = shiftMonth(S, 1), by = {}, order = [], touched = {};
+  [P, S, N].forEach(function(slipKey){
+    var d = ynSlip(slipKey);
+    if(!d) return;
+    ynLines(d).forEach(function(l){
+      var id = ynCatFor(l.name, c);
+      if(!id) return;
+      var ym = ynLineMonth(slipKey, l.name, c);
+      if(ym !== P && ym !== S) return;
+      var k = id + "|" + ym;
+      if(!by[k]){ by[k] = { key:k, id:id, month:ym, lines:[], planned:0 }; order.push(k); }
+      by[k].lines.push(slipKey === S ? l.name : l.name + " (" + ynMonShort(slipKey) + " slip)");
+      by[k].planned += ynMilli(l.amount);
+      if(slipKey === S) touched[k] = true;
+    });
   });
-  return order.map(function(id){
-    var r = by[id], cat = ynCatById(id);
-    r.name = cat ? cat.name : id;
-    r.current = (yn.data.budgeted[id] || 0);
+  return order.filter(function(k){ return touched[k] || by[k].month === S; }).sort(function(a, b){
+    return by[a].month === by[b].month ? 0 : (by[a].month < by[b].month ? -1 : 1);
+  }).map(function(k){
+    var r = by[k], cat = ynCatById(r.id);
+    r.name = cat ? cat.name : r.id;
+    r.current = ((yn.data.budgeted[r.month] || {})[r.id] || 0);
     r.same = r.current === r.planned;
     return r;
   });
@@ -2135,19 +2168,21 @@ function ynDefaultPick(r){ return !r.same && r.planned >= 0; }
 async function ynApplyAssign(){
   var c = ynCfg(), rows = ynAssignRows(c), todo = [];
   rows.forEach(function(r){
-    var picked = yn.assignPicks && yn.assignPicks.hasOwnProperty(r.id) ? yn.assignPicks[r.id] : ynDefaultPick(r);
+    var picked = yn.assignPicks && yn.assignPicks.hasOwnProperty(r.key) ? yn.assignPicks[r.key] : ynDefaultPick(r);
     if(picked && !r.same) todo.push(r);
   });
   if(!todo.length){ yn.notice = "Nothing ticked to assign."; renderYnab(); return; }
-  if(!confirm("Set the assigned amount for " + todo.length + " categor" + (todo.length===1?"y":"ies") + " in " + (c.planName || "YNAB") + " for " + monthLabel(state.monthKey) + "? This replaces what is assigned there now.")) return;
+  var months = [];
+  todo.forEach(function(r){ if(months.indexOf(r.month) < 0) months.push(r.month); });
+  if(!confirm("Set the assigned amount for " + todo.length + " categor" + (todo.length===1?"y":"ies") + " in " + (c.planName || "YNAB") + " for " + months.map(monthLabel).join(" and ") + "? This replaces what is assigned there now.")) return;
   var done = 0;
   yn.error = null;
   try {
     for(var i=0;i<todo.length;i++){
       yn.busy = "Assigning " + (i+1) + " of " + todo.length + "…"; renderYnab();
-      await ynApi(ynPlanPath(c) + "/months/" + ynMonthStart(state.monthKey) + "/categories/" + encodeURIComponent(todo[i].id),
+      await ynApi(ynPlanPath(c) + "/months/" + ynMonthStart(todo[i].month) + "/categories/" + encodeURIComponent(todo[i].id),
                   "PATCH", { category:{ budgeted: todo[i].planned } });
-      yn.data.budgeted[todo[i].id] = todo[i].planned;
+      (yn.data.budgeted[todo[i].month] = yn.data.budgeted[todo[i].month] || {})[todo[i].id] = todo[i].planned;
       done++;
     }
     yn.notice = "Assigned " + done + " categor" + (done===1?"y":"ies") + " in YNAB.";
@@ -2294,32 +2329,36 @@ function ynMainHTML(c){
   html += '<details class="yn-det" open><summary>Categories for this month’s lines</summary>';
   if(!lines.length) html += '<p class="yn-dim">This month has no lines yet.</p>';
   else {
-    html += '<table class="yn-tbl"><thead><tr><th>Line</th><th class="r">Amount</th><th>YNAB category</th></tr></thead><tbody>';
+    var thisMon = ynMonShort(state.monthKey), prevMon = ynMonShort(shiftMonth(state.monthKey, -1));
+    html += '<table class="yn-tbl"><thead><tr><th>Line</th><th class="r">Amount</th><th>YNAB category</th><th>YNAB month</th></tr></thead><tbody>';
     lines.forEach(function(l){
       var sel = c.catMap[l.name] === YN_SKIP ? YN_SKIP : (ynCatFor(l.name, c) || "");
+      var prevSel = c.monthMap[l.name] === "prev";
       html += '<tr><td>' + esc(l.name) + '<span class="yn-sub">' + esc(l.section) + (l.account ? " · " + esc(l.account) : "") + '</span></td>'
            +  '<td class="r yn-num">' + fmt(l.amount) + '</td>'
-           +  '<td><select class="bgt-acct" data-yn-cat="' + esc(l.name) + '">' + ynCatOptions(sel, true, "No category yet") + '</select></td></tr>';
+           +  '<td><select class="bgt-acct" data-yn-cat="' + esc(l.name) + '">' + ynCatOptions(sel, true, "No category yet") + '</select></td>'
+           +  '<td><select class="bgt-acct" data-yn-mon="' + esc(l.name) + '"><option value="">' + esc(thisMon) + '</option><option value="prev"' + (prevSel ? " selected" : "") + '>' + esc(prevMon) + ' (month before)</option></select></td></tr>';
     });
-    html += '</tbody></table><p class="yn-dim">Choices are remembered by line name for later months.</p>';
+    html += '</tbody></table><p class="yn-dim">Choices are remembered by line name for later months. Set a line to the month before when its money goes out at the end of that month and YNAB should count it there.</p>';
   }
   html += '</details>';
 
   /* assign */
   var rows = ynAssignRows(c);
-  html += '<section class="yn-sec"><h4>Assign budgets for ' + esc(monthLabel(state.monthKey)) + '</h4>';
+  html += '<section class="yn-sec"><h4>Assign budgets</h4>';
   if(!rows.length) html += '<p class="yn-dim">Give the lines above a category first.</p>';
   else {
-    html += '<table class="yn-tbl"><thead><tr><th></th><th>YNAB category</th><th class="r">From this app</th><th class="r">Assigned now</th></tr></thead><tbody>';
+    html += '<table class="yn-tbl"><thead><tr><th></th><th>YNAB category</th><th>Month</th><th class="r">From this app</th><th class="r">Assigned now</th></tr></thead><tbody>';
     rows.forEach(function(r){
-      var picked = yn.assignPicks && yn.assignPicks.hasOwnProperty(r.id) ? yn.assignPicks[r.id] : ynDefaultPick(r);
-      html += '<tr' + (r.same ? ' class="yn-same"' : '') + '><td><input type="checkbox" data-yn-pick="' + esc(r.id) + '"' + (picked && !r.same ? " checked" : "") + (r.same ? " disabled" : "") + '></td>'
+      var picked = yn.assignPicks && yn.assignPicks.hasOwnProperty(r.key) ? yn.assignPicks[r.key] : ynDefaultPick(r);
+      html += '<tr' + (r.same ? ' class="yn-same"' : '') + '><td><input type="checkbox" data-yn-pick="' + esc(r.key) + '"' + (picked && !r.same ? " checked" : "") + (r.same ? " disabled" : "") + '></td>'
            +  '<td>' + esc(r.name) + (r.lines.length > 1 || r.lines[0] !== r.name ? '<span class="yn-sub">' + esc(r.lines.join(" + ")) + '</span>' : '')
            +  (r.planned < 0 ? '<span class="yn-sub yn-warnt">Negative: money taken out of this category</span>' : '') + '</td>'
+           +  '<td>' + esc(ynMonShort(r.month)) + '</td>'
            +  '<td class="r yn-num">' + ynMoney(r.planned) + '</td><td class="r yn-num">' + (r.same ? "✓ " : "") + ynMoney(r.current) + '</td></tr>';
     });
     html += '</tbody></table>';
-    html += '<div class="yn-foot"><span class="yn-dim">Ticked categories get the amount from this app. It replaces what is assigned in YNAB now.</span><button class="bgt-btn yn-primary" data-yn="assign">Assign in YNAB</button></div>';
+    html += '<div class="yn-foot"><span class="yn-dim">Ticked categories get the amount from this app in the month shown. It replaces what is assigned in YNAB now, and counts lines from the next month\u2019s slip that are set to the month before.</span><button class="bgt-btn yn-primary" data-yn="assign">Assign in YNAB</button></div>';
   }
   html += '</section>';
 
@@ -2464,6 +2503,9 @@ function wireYnab(){
     var t = e.target, c = ynCfg();
     if(t.dataset.ynCat !== undefined){
       if(t.value) c.catMap[t.dataset.ynCat] = t.value; else delete c.catMap[t.dataset.ynCat];
+      ynSaveCfg(c); yn.assignPicks = null; renderYnab();
+    } else if(t.dataset.ynMon !== undefined){
+      if(t.value === "prev") c.monthMap[t.dataset.ynMon] = "prev"; else delete c.monthMap[t.dataset.ynMon];
       ynSaveCfg(c); yn.assignPicks = null; renderYnab();
     } else if(t.dataset.ynAcct !== undefined){
       c.acctMap[t.dataset.ynAcct] = t.value || YN_SKIP; ynSaveCfg(c); yn.txnPick = {}; renderYnab();
