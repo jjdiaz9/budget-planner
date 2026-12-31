@@ -395,6 +395,17 @@ function grossByAccount(d){
   (d.savings||[]).forEach(function(i){ add(i.account, num(i.amount)); });
   return g;
 }
+/* Cushion kept in an account. Variable Checking is the staging account every transfer passes
+   through, so buildPlan always tops up its buffer, even when no expense is assigned to it (an
+   Apple Card line of 0, for example). Totals must count it too or they overstate what stays. */
+function bufferFor(acct, g){
+  var b = (ACCT_BY_NAME[acct] && ACCT_BY_NAME[acct].buffer) || 0;
+  if(!b) return 0;
+  if(g[acct] > 0) return b;
+  var active = Object.keys(g).some(function(k){ return Math.abs(g[k]) > 0.005; });
+  return (acct === "Variable Checking" && active) ? b : 0;
+}
+function bufferTotal(g){ return ACCOUNTS.reduce(function(s,a){ return s + bufferFor(a.name, g); }, 0); }
 function computeTotals(d){
   d = withRetirement(d);
   function sum(a){ return a.reduce(function(s,i){ return s + num(i.amount); }, 0); }
@@ -408,9 +419,8 @@ function computeTotals(d){
   var g = grossByAccount(d);
   var outflow = Object.keys(g).reduce(function(s,acct){
     if(acct===HUB) return s;
-    var buf = g[acct] > 0 ? ((ACCT_BY_NAME[acct] && ACCT_BY_NAME[acct].buffer) || 0) : 0;
-    return s + g[acct] + buf;
-  }, 0);
+    return s + g[acct];
+  }, 0) + bufferTotal(g);
   var hubAllocated = g[HUB] || 0;                 /* savings parked in Short Term Savings (earmarked, not free) */
   var totalAllocated = outflow + hubAllocated;     /* everything assigned a job */
   var remaining = available - outflow;             /* total amount that stays in Short Term Savings */
@@ -461,7 +471,7 @@ function buildPlan(data){
   transfers.filter(function(x){ return x.direction==="in" && x.label!==STAGING; }).forEach(function(x){
     order.push({ from:STAGING, to:x.label, amount:x.amount, meta:ACCT_BY_NAME[x.label], note:x.note });
   });
-  var totalBuffer = ACCOUNTS.reduce(function(s,a){ return (a.buffer && grp[a.name] && grp[a.name].gross>0) ? s+a.buffer : s; }, 0);
+  var totalBuffer = bufferTotal(grossByAccount(data));
   return { transfers:transfers, order:order, staging:staging, stageKeep:stageKeep, totalBuffer:totalBuffer };
 }
 
@@ -850,7 +860,7 @@ function renderCharts(t){
   $("#pieLegend").innerHTML = pie.map(function(s){ return '<li><span class="bgt-dot" style="background:'+s.c+'"></span>'+s.n+'<b>'+fmt(s.v)+'</b></li>'; }).join("");
 
   var g = grossByAccount(state.data);
-  var totalBuffer = ACCOUNTS.reduce(function(s,a){ return (a.buffer && g[a.name]>0) ? s+a.buffer : s; }, 0);
+  var totalBuffer = bufferTotal(g);
   var segs = [
     { v:t.fixed, c:CAT.fixed.color }, { v:t.variable, c:CAT.variable.color },
     { v:t.sharedYou, c:CAT.shared.color }, { v:Math.max(0,t.savings), c:CAT.savings.color },
